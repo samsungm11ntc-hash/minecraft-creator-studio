@@ -1,0 +1,239 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global Safety Net (Default Deny)
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidProject(data, userId) {
+      return data.userId is string && data.userId == userId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.namespace is string && data.namespace.size() >= 2 && data.namespace.size() <= 32 &&
+        data.namespace.matches('^[a-z0-9_]+$') &&
+        data.description is string && data.description.size() <= 300 &&
+        data.targetVersion is string && data.targetVersion.size() >= 3 && data.targetVersion.size() <= 20 &&
+        data.packVersion is string && data.packVersion.size() >= 3 && data.packVersion.size() <= 20 &&
+        data.status in ['active', 'archived'] &&
+        (!('authorName' in data) || data.authorName == null || (data.authorName is string && data.authorName.size() <= 60)) &&
+        (!('iconTextureId' in data) || data.iconTextureId == null || (data.iconTextureId is string && data.iconTextureId.size() <= 128)) &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidBlock(data, userId, projectId) {
+      return data.userId is string && data.userId == userId &&
+        data.projectId is string && data.projectId == projectId &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60 &&
+        data.identifier is string && data.identifier.size() >= 3 && data.identifier.size() <= 80 &&
+        data.identifier.matches('^[a-z0-9_]+:[a-z0-9_]+$') &&
+        data.category in ['construction', 'nature', 'equipment', 'items'] &&
+        data.geometryType in ['full_block', 'slab', 'pillar', 'glow_cube'] &&
+        data.soundType in ['stone', 'wood', 'metal', 'glass', 'amethyst', 'netherite', 'sand', 'grass'] &&
+        data.destroyTime is number && data.destroyTime >= 0 && data.destroyTime <= 100 &&
+        data.explosionResistance is number && data.explosionResistance >= 0 && data.explosionResistance <= 2000 &&
+        data.lightEmission is int && data.lightEmission >= 0 && data.lightEmission <= 15 &&
+        data.lightDampening is int && data.lightDampening >= 0 && data.lightDampening <= 15 &&
+        data.friction is number && data.friction >= 0 && data.friction <= 1 &&
+        data.flammable is bool &&
+        data.mapColor is string && data.mapColor.size() >= 4 && data.mapColor.size() <= 9 &&
+        data.mapColor.matches('^#[0-9A-Fa-f]{6}$') &&
+        data.textureMode in ['all', 'per_face'] &&
+        data.textureAllId is string && data.textureAllId.size() <= 128 &&
+        data.textureTopId is string && data.textureTopId.size() <= 128 &&
+        data.textureBottomId is string && data.textureBottomId.size() <= 128 &&
+        data.textureSideId is string && data.textureSideId.size() <= 128 &&
+        data.customJsonOverride is string && data.customJsonOverride.size() <= 8000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidTexture(data, userId, projectId) {
+      return data.userId is string && data.userId == userId &&
+        data.projectId is string && data.projectId == projectId &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 60 &&
+        data.textureKey is string && data.textureKey.size() >= 1 && data.textureKey.size() <= 64 &&
+        data.textureKey.matches('^[a-z0-9_]+$') &&
+        data.pixelsData is string && data.pixelsData.size() >= 1 && data.pixelsData.size() <= 2200 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidAsset(data, userId, projectId) {
+      return data.userId is string && data.userId == userId &&
+        data.projectId is string && data.projectId == projectId &&
+        data.assetType in ['item', 'mob', 'recipe', 'world', 'script', 'json'] &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+        data.identifier is string && data.identifier.size() >= 1 && data.identifier.size() <= 80 &&
+        data.summary is string && data.summary.size() <= 240 &&
+        data.codeContent is string && data.codeContent.size() <= 12000 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidVersion(data, userId, projectId) {
+      return data.userId is string && data.userId == userId &&
+        data.projectId is string && data.projectId == projectId &&
+        data.versionLabel is string && data.versionLabel.size() >= 1 && data.versionLabel.size() <= 30 &&
+        data.notes is string && data.notes.size() <= 400 &&
+        data.blockCount is int && data.blockCount >= 0 && data.blockCount <= 10000 &&
+        data.textureCount is int && data.textureCount >= 0 && data.textureCount <= 10000 &&
+        data.assetCount is int && data.assetCount >= 0 && data.assetCount <= 10000 &&
+        isValidTimestamp(data.createdAt);
+    }
+
+    function isValidCommunityPost(data, uid) {
+      return data.authorId is string && data.authorId == uid &&
+        data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 60 &&
+        data.visibility == 'public' &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+        data.description is string && data.description.size() <= 300 &&
+        data.identifier is string && data.identifier.size() >= 3 && data.identifier.size() <= 80 &&
+        data.identifier.matches('^[a-z0-9_]+:[a-z0-9_]+$') &&
+        data.category in ['construction', 'nature', 'equipment', 'items'] &&
+        data.destroyTime is number && data.destroyTime >= 0 && data.destroyTime <= 100 &&
+        data.explosionResistance is number && data.explosionResistance >= 0 && data.explosionResistance <= 2000 &&
+        data.lightEmission is int && data.lightEmission >= 0 && data.lightEmission <= 15 &&
+        data.soundType in ['stone', 'wood', 'metal', 'glass', 'amethyst', 'netherite', 'sand', 'grass'] &&
+        data.mapColor is string && data.mapColor.matches('^#[0-9A-Fa-f]{6}$') &&
+        data.pixelsData is string && data.pixelsData.size() >= 1 && data.pixelsData.size() <= 2200 &&
+        data.jsonSnippet is string && data.jsonSnippet.size() <= 8000 &&
+        data.targetVersion is string && data.targetVersion.size() >= 3 && data.targetVersion.size() <= 20 &&
+        isValidTimestamp(data.createdAt) &&
+        isValidTimestamp(data.updatedAt);
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(projectId);
+      allow create: if isOwner(userId) &&
+        isValidId(projectId) &&
+        incoming().keys().hasAll(['userId', 'name', 'namespace', 'description', 'targetVersion', 'packVersion', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'name', 'namespace', 'description', 'targetVersion', 'packVersion', 'status', 'authorName', 'iconTextureId', 'createdAt', 'updatedAt']) &&
+        isValidProject(incoming(), userId);
+      allow update: if isOwner(userId) &&
+        isValidId(projectId) &&
+        isValidProject(incoming(), userId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'namespace', 'description', 'targetVersion', 'packVersion', 'status', 'authorName', 'iconTextureId', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(projectId);
+
+      match /blocks/{blockId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(projectId) && isValidId(blockId);
+        allow create: if isOwner(userId) &&
+          isValidId(projectId) &&
+          isValidId(blockId) &&
+          incoming().keys().hasAll(['userId', 'projectId', 'displayName', 'identifier', 'category', 'geometryType', 'soundType', 'destroyTime', 'explosionResistance', 'lightEmission', 'lightDampening', 'friction', 'flammable', 'mapColor', 'textureMode', 'textureAllId', 'textureTopId', 'textureBottomId', 'textureSideId', 'customJsonOverride', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'projectId', 'displayName', 'identifier', 'category', 'geometryType', 'soundType', 'destroyTime', 'explosionResistance', 'lightEmission', 'lightDampening', 'friction', 'flammable', 'mapColor', 'textureMode', 'textureAllId', 'textureTopId', 'textureBottomId', 'textureSideId', 'customJsonOverride', 'createdAt', 'updatedAt']) &&
+          isValidBlock(incoming(), userId, projectId);
+        allow update: if isOwner(userId) &&
+          isValidId(projectId) &&
+          isValidId(blockId) &&
+          isValidBlock(incoming(), userId, projectId) &&
+          incoming().userId == existing().userId &&
+          incoming().projectId == existing().projectId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'identifier', 'category', 'geometryType', 'soundType', 'destroyTime', 'explosionResistance', 'lightEmission', 'lightDampening', 'friction', 'flammable', 'mapColor', 'textureMode', 'textureAllId', 'textureTopId', 'textureBottomId', 'textureSideId', 'customJsonOverride', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(projectId) && isValidId(blockId);
+      }
+
+      match /textures/{textureId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(projectId) && isValidId(textureId);
+        allow create: if isOwner(userId) &&
+          isValidId(projectId) &&
+          isValidId(textureId) &&
+          incoming().keys().hasAll(['userId', 'projectId', 'name', 'textureKey', 'pixelsData', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'projectId', 'name', 'textureKey', 'pixelsData', 'createdAt', 'updatedAt']) &&
+          isValidTexture(incoming(), userId, projectId);
+        allow update: if isOwner(userId) &&
+          isValidId(projectId) &&
+          isValidId(textureId) &&
+          isValidTexture(incoming(), userId, projectId) &&
+          incoming().userId == existing().userId &&
+          incoming().projectId == existing().projectId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'textureKey', 'pixelsData', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(projectId) && isValidId(textureId);
+      }
+
+      match /assets/{assetId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(projectId) && isValidId(assetId);
+        allow create: if isOwner(userId) &&
+          isValidId(projectId) &&
+          isValidId(assetId) &&
+          incoming().keys().hasAll(['userId', 'projectId', 'assetType', 'name', 'identifier', 'summary', 'codeContent', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'projectId', 'assetType', 'name', 'identifier', 'summary', 'codeContent', 'createdAt', 'updatedAt']) &&
+          isValidAsset(incoming(), userId, projectId);
+        allow update: if isOwner(userId) &&
+          isValidId(projectId) &&
+          isValidId(assetId) &&
+          isValidAsset(incoming(), userId, projectId) &&
+          incoming().userId == existing().userId &&
+          incoming().projectId == existing().projectId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['assetType', 'name', 'identifier', 'summary', 'codeContent', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(projectId) && isValidId(assetId);
+      }
+
+      match /versions/{versionId} {
+        allow list: if isOwner(userId);
+        allow get: if isOwner(userId) && isValidId(projectId) && isValidId(versionId);
+        allow create: if isOwner(userId) &&
+          isValidId(projectId) &&
+          isValidId(versionId) &&
+          incoming().keys().hasAll(['userId', 'projectId', 'versionLabel', 'notes', 'blockCount', 'textureCount', 'assetCount', 'createdAt']) &&
+          incoming().keys().hasOnly(['userId', 'projectId', 'versionLabel', 'notes', 'blockCount', 'textureCount', 'assetCount', 'createdAt']) &&
+          isValidVersion(incoming(), userId, projectId);
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(projectId) && isValidId(versionId);
+      }
+    }
+
+    match /community_posts/{postId} {
+      allow list: if isSignedIn() && resource.data.visibility == 'public';
+      allow get: if isSignedIn() && isValidId(postId) && existing().visibility == 'public';
+      allow create: if isSignedIn() &&
+        isValidId(postId) &&
+        incoming().keys().hasAll(['authorId', 'authorName', 'visibility', 'title', 'description', 'identifier', 'category', 'destroyTime', 'explosionResistance', 'lightEmission', 'soundType', 'mapColor', 'pixelsData', 'jsonSnippet', 'targetVersion', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['authorId', 'authorName', 'visibility', 'title', 'description', 'identifier', 'category', 'destroyTime', 'explosionResistance', 'lightEmission', 'soundType', 'mapColor', 'pixelsData', 'jsonSnippet', 'targetVersion', 'createdAt', 'updatedAt']) &&
+        isValidCommunityPost(incoming(), request.auth.uid);
+      allow update: if isSignedIn() &&
+        isValidId(postId) &&
+        existing().authorId == request.auth.uid &&
+        isValidCommunityPost(incoming(), request.auth.uid) &&
+        incoming().authorId == existing().authorId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(postId) && existing().authorId == request.auth.uid;
+    }
+  }
+}

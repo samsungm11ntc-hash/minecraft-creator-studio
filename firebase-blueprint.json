@@ -1,0 +1,162 @@
+{
+  "entities": {
+    "Project": {
+      "title": "AddonProject",
+      "description": "A Minecraft Bedrock 1.26.x addon project owned by an authenticated creator.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "name": { "type": "string", "description": "Display title of the addon project." },
+        "namespace": { "type": "string", "description": "Lowercase identifier namespace for blocks and assets." },
+        "description": { "type": "string", "description": "Short project summary." },
+        "targetVersion": { "type": "string", "description": "Target Minecraft Bedrock version, e.g. 1.26.0." },
+        "packVersion": { "type": "string", "description": "Semantic version label of the addon pack." },
+        "status": { "type": "string", "enum": ["active", "archived"] },
+        "authorName": { "type": "string", "description": "Optional creator display name." },
+        "iconTextureId": { "type": "string", "description": "Optional texture ID used as project icon." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": ["userId", "name", "namespace", "description", "targetVersion", "packVersion", "status", "createdAt", "updatedAt"]
+    },
+    "Block": {
+      "title": "CustomBlock",
+      "description": "A custom block definition for Minecraft Bedrock 1.26.x created in Block Studio.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "identifier": { "type": "string", "description": "Format namespace:block_id." },
+        "category": { "type": "string", "enum": ["construction", "nature", "equipment", "items"] },
+        "geometryType": { "type": "string", "enum": ["full_block", "slab", "pillar", "glow_cube"] },
+        "soundType": { "type": "string", "enum": ["stone", "wood", "metal", "glass", "amethyst", "netherite", "sand", "grass"] },
+        "destroyTime": { "type": "number" },
+        "explosionResistance": { "type": "number" },
+        "lightEmission": { "type": "integer" },
+        "lightDampening": { "type": "integer" },
+        "friction": { "type": "number" },
+        "flammable": { "type": "boolean" },
+        "mapColor": { "type": "string" },
+        "textureMode": { "type": "string", "enum": ["all", "per_face"] },
+        "textureAllId": { "type": "string" },
+        "textureTopId": { "type": "string" },
+        "textureBottomId": { "type": "string" },
+        "textureSideId": { "type": "string" },
+        "customJsonOverride": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp written with FieldValue.serverTimestamp()." }
+      },
+      "required": [
+        "userId", "projectId", "displayName", "identifier", "category", "geometryType",
+        "soundType", "destroyTime", "explosionResistance", "lightEmission", "lightDampening",
+        "friction", "flammable", "mapColor", "textureMode", "textureAllId",
+        "textureTopId", "textureBottomId", "textureSideId", "customJsonOverride",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "Texture": {
+      "title": "PixelTexture",
+      "description": "A 16x16 pixel art texture stored as packed AARRGGBB hex string.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "name": { "type": "string" },
+        "textureKey": { "type": "string" },
+        "pixelsData": { "type": "string", "description": "256 pixels packed as 2048 uppercase hex characters (AARRGGBB)." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "projectId", "name", "textureKey", "pixelsData", "createdAt", "updatedAt"]
+    },
+    "Asset": {
+      "title": "StudioAsset",
+      "description": "Addon asset for Item, Mob, Recipe, World Structure, Script JS, or raw JSON files.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "assetType": { "type": "string", "enum": ["item", "mob", "recipe", "world", "script", "json"] },
+        "name": { "type": "string" },
+        "identifier": { "type": "string" },
+        "summary": { "type": "string" },
+        "codeContent": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "projectId", "assetType", "name", "identifier", "summary", "codeContent", "createdAt", "updatedAt"]
+    },
+    "ProjectVersion": {
+      "title": "ProjectVersionSnapshot",
+      "description": "Version history entry created in Project Manager.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "projectId": { "type": "string" },
+        "versionLabel": { "type": "string" },
+        "notes": { "type": "string" },
+        "blockCount": { "type": "integer" },
+        "textureCount": { "type": "integer" },
+        "assetCount": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "projectId", "versionLabel", "notes", "blockCount", "textureCount", "assetCount", "createdAt"]
+    },
+    "CommunityPost": {
+      "title": "CommunityPost",
+      "description": "Public shared block blueprint visible to authenticated creators.",
+      "type": "object",
+      "properties": {
+        "authorId": { "type": "string" },
+        "authorName": { "type": "string" },
+        "visibility": { "type": "string", "enum": ["public"] },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "identifier": { "type": "string" },
+        "category": { "type": "string", "enum": ["construction", "nature", "equipment", "items"] },
+        "destroyTime": { "type": "number" },
+        "explosionResistance": { "type": "number" },
+        "lightEmission": { "type": "integer" },
+        "soundType": { "type": "string", "enum": ["stone", "wood", "metal", "glass", "amethyst", "netherite", "sand", "grass"] },
+        "mapColor": { "type": "string" },
+        "pixelsData": { "type": "string" },
+        "jsonSnippet": { "type": "string" },
+        "targetVersion": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "authorId", "authorName", "visibility", "title", "description", "identifier",
+        "category", "destroyTime", "explosionResistance", "lightEmission", "soundType",
+        "mapColor", "pixelsData", "jsonSnippet", "targetVersion", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User-owned addon projects."
+    },
+    "/users/{userId}/projects/{projectId}/blocks/{blockId}": {
+      "schema": { "$ref": "#/entities/Block" },
+      "description": "Custom blocks defined in Block Studio."
+    },
+    "/users/{userId}/projects/{projectId}/textures/{textureId}": {
+      "schema": { "$ref": "#/entities/Texture" },
+      "description": "Custom 16x16 pixel textures defined in Texture Studio."
+    },
+    "/users/{userId}/projects/{projectId}/assets/{assetId}": {
+      "schema": { "$ref": "#/entities/Asset" },
+      "description": "Items, mobs, recipes, world structures, scripts, and JSON files."
+    },
+    "/users/{userId}/projects/{projectId}/versions/{versionId}": {
+      "schema": { "$ref": "#/entities/ProjectVersion" },
+      "description": "Version snapshots recorded in Project Manager."
+    },
+    "/community_posts/{postId}": {
+      "schema": { "$ref": "#/entities/CommunityPost" },
+      "description": "Public shared block blueprints accessible by authenticated creators (no PII)."
+    }
+  }
+}

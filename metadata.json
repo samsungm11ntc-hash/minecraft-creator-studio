@@ -1,0 +1,6 @@
+{
+  "name": "Minecraft Creator Studio",
+  "description": "Bộ công cụ tạo addon Minecraft Bedrock 1.26.x bằng tiếng Việt tích hợp AI, trình chỉnh sửa trực quan, texture pixel, mã Script/JSON và cộng đồng chia sẻ.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
